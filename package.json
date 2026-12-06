@@ -49,9 +49,9 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
-		"@earendil-works/pi-agent-core": "1.7.0",
-		"@earendil-works/pi-ai": "1.7.0",
-		"@earendil-works/pi-coding-agent": "1.7.0",
+		"@earendil-works/pi-agent-core": "1.8.0",
+		"@earendil-works/pi-ai": "1.8.0",
+		"@earendil-works/pi-coding-agent": "1.8.0",
 		"@types/node": "^24.19.4",
 		"npm": "^11.21.3",
 		"semantic-release": "^25.0.9",
