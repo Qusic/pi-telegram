@@ -110,6 +110,19 @@ test("/stop aborts an active stream and the next Telegram turn recovers", async 
 			message.kind === "message" && message.markdown === "Cannot start new session while pi is busy. Send /stop first.",
 	);
 	assert.equal((await harness.getState()).sessionId, sessionId);
+	harness.telegram.receiveText("/model mini");
+	await harness.telegram.waitForText(
+		(message) =>
+			message.kind === "message" && message.markdown === "Cannot switch models while pi is busy. Send /stop first.",
+	);
+	harness.telegram.receiveText("/thinking low");
+	await harness.telegram.waitForText(
+		(message) =>
+			message.kind === "message" &&
+			message.markdown === "Cannot switch thinking levels while pi is busy. Send /stop first.",
+	);
+	const busyState = await harness.getState();
+	assert.deepEqual([busyState.model?.id, busyState.thinkingLevel], ["faux-1", "high"]);
 
 	harness.telegram.receiveText("/stop");
 	const stopReply = await harness.telegram.waitForText(

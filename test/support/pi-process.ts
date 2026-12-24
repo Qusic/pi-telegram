@@ -224,6 +224,8 @@ type FakeTelegramServer = Awaited<ReturnType<typeof startFakeTelegramServer>>;
 
 type PiProcessHarnessOptions = FauxScript & {
 	thinkingLevel?: ModelThinkingLevel;
+	/** pi's `--models` scope, e.g. "pi-telegram-test/faux-1". */
+	scopedModels?: string;
 	toolFixture?: boolean;
 	pauseFirstSettlement?: boolean;
 	retrySettings?: { maxRetries: number; baseDelayMs: number };
@@ -239,7 +241,7 @@ type PiProcessHarnessOptions = FauxScript & {
 	}>;
 };
 
-interface PiProcessHarness {
+export interface PiProcessHarness {
 	readonly telegram: Pick<
 		FakeTelegramServer,
 		| "getAttachments"
@@ -276,6 +278,7 @@ interface PiProcessHarness {
 export async function createPiProcessHarness(options: PiProcessHarnessOptions): Promise<PiProcessHarness> {
 	const {
 		thinkingLevel = "high",
+		scopedModels,
 		toolFixture = false,
 		pauseFirstSettlement = false,
 		retrySettings,
@@ -340,6 +343,7 @@ export async function createPiProcessHarness(options: PiProcessHarnessOptions): 
 			"pi-telegram-test/faux-1",
 			"--thinking",
 			thinkingLevel,
+			...(scopedModels ? ["--models", scopedModels] : []),
 		],
 		{
 			cwd,

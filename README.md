@@ -23,14 +23,16 @@ A Telegram DM bridge for [pi](https://pi.dev) — chat with your pi coding agent
 
 Auto-published as the bot menu at boot. Anything else is forwarded to pi as a user turn.
 
-| Command    | Description                                 |
-| ---------- | ------------------------------------------- |
-| `/new`     | Start a new pi session                      |
-| `/resume`  | List recent sessions; `/resumeN` to switch  |
-| `/stop`    | Abort the current turn                      |
-| `/status`  | Model, token usage, cost and context window |
-| `/compact` | Compact the conversation                    |
-| `/skills`  | List skills available to the agent          |
+| Command     | Description                                                 |
+| ----------- | ----------------------------------------------------------- |
+| `/new`      | Start a new pi session                                      |
+| `/resume`   | List recent sessions; `/resumeN` to switch                  |
+| `/stop`     | Abort the current turn                                      |
+| `/status`   | Model, thinking level, token usage, cost and context window |
+| `/compact`  | Compact the conversation                                    |
+| `/model`    | List models; `/model <name>` to switch                      |
+| `/thinking` | List thinking levels; `/thinking <level>` to switch         |
+| `/skills`   | List skills available to the agent                          |
 
 Resuming a session echoes that session's last reply back to the chat, so it reflects where you left off (the TUI already shows the full history).
 

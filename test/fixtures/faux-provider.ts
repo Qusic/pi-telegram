@@ -14,7 +14,10 @@ const consumedResponses = tracePath ? readFileSync(tracePath, "utf8").split("\n"
 const faux = fauxProvider({
 	provider: "pi-telegram-test",
 	api: "pi-telegram-test",
-	models: [{ id: "faux-1", name: "Faux Model", reasoning: true, ...script.model }],
+	models: [
+		{ id: "faux-1", name: "Faux Model", reasoning: true, ...script.model },
+		{ id: "faux-1-mini", name: "Faux Mini", reasoning: false },
+	],
 	tokenSize: { min: 1, max: 1 },
 	...(script.tokensPerSecond === undefined ? {} : { tokensPerSecond: script.tokensPerSecond }),
 });

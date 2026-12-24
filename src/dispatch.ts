@@ -7,6 +7,7 @@
 // and fire `/telegram-execute-action` to bounce through a registered command
 // handler whose ctx has the right type.
 
+import { type Api, getSupportedThinkingLevels, type Model } from "@earendil-works/pi-ai";
 import type {
 	ExtensionAPI,
 	ExtensionCommandContext,
@@ -31,6 +32,8 @@ const BOT_COMMANDS = [
 	{ command: "stop", description: "Abort current turn" },
 	{ command: "status", description: "Show usage info" },
 	{ command: "compact", description: "Compact conversation" },
+	{ command: "model", description: "List or switch models: /model [name]" },
+	{ command: "thinking", description: "List or switch thinking levels: /thinking [level]" },
 	{ command: "skills", description: "List available skills" },
 ];
 
@@ -80,6 +83,20 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 			if (ctx.isIdle()) return true;
 			await reply(`Cannot ${action} while pi is busy. Send /stop first.`);
 			return false;
+		};
+		/** The option `query` names, or undefined after telling the user why there is none. */
+		const choose = async <T>(command: string, options: Map<string, T>, query: string): Promise<T | undefined> => {
+			const [only, ...others] = findNames([...options.keys()], query);
+			if (only !== undefined && others.length === 0) return options.get(only);
+			await reply(
+				only === undefined
+					? `No match for ${code(query)}. Run ${command} to list the options.`
+					: section(
+							`${code(query)} matches several:`,
+							[only, ...others].map((name) => `- ${code(name)}`),
+						),
+			);
+			return undefined;
 		};
 
 		if (lower === "/new") {
@@ -149,7 +166,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 		}
 
 		if (lower === "/status") {
-			await reply(buildStatusReport(ctx));
+			await reply(buildStatusReport(ctx, pi.getThinkingLevel()));
 			return;
 		}
 
@@ -165,6 +182,44 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 				},
 			});
 			await reply("⏳ Compaction started…");
+			return;
+		}
+
+		const modelCommand = rawText.match(/^\/model(?:\s+(.+))?$/i);
+		if (modelCommand) {
+			const available =
+				ctx.scopedModels.length > 0 ? ctx.scopedModels.map((scoped) => scoped.model) : ctx.modelRegistry.getAvailable();
+			const models = new Map(available.map((model) => [modelName(model), model]));
+			const query = modelCommand[1];
+			if (!query) {
+				const current = ctx.model && modelName(ctx.model);
+				await reply(listing("**Models** — `/model <name>` to switch", [...models.keys()], current));
+				return;
+			}
+			if (!(await requireIdle("switch models"))) return;
+			const model = await choose("/model", models, query);
+			if (!model) return;
+			if (!(await pi.setModel(model))) {
+				await reply(`⚠️ No API key for ${code(modelName(model))}.`);
+				return;
+			}
+			await reply(`✅ Model: ${code(modelName(model))} · thinking ${code(pi.getThinkingLevel())}`);
+			return;
+		}
+
+		const thinkingCommand = rawText.match(/^\/thinking(?:\s+(.+))?$/i);
+		if (thinkingCommand) {
+			const levels = ctx.model ? getSupportedThinkingLevels(ctx.model) : ["off" as const];
+			const query = thinkingCommand[1];
+			if (!query) {
+				await reply(listing("**Thinking** — `/thinking <level>` to switch", levels, pi.getThinkingLevel()));
+				return;
+			}
+			if (!(await requireIdle("switch thinking levels"))) return;
+			const level = await choose("/thinking", new Map(levels.map((name) => [name, name])), query);
+			if (!level) return;
+			pi.setThinkingLevel(level);
+			await reply(`✅ Thinking: ${code(level)}`);
 			return;
 		}
 
@@ -204,12 +259,31 @@ function code(text: string): string {
 	return `\`${text.replaceAll("`", "ʼ")}\``;
 }
 
+/** Names `query` picks out: an exact match (a model's bare id counts), else every name containing it. */
+function findNames(names: string[], query: string): string[] {
+	const q = query.toLowerCase();
+	const exact = names.find((name) => name.toLowerCase() === q || name.toLowerCase().endsWith(`/${q}`));
+	return exact ? [exact] : names.filter((name) => name.toLowerCase().includes(q));
+}
+
+function modelName(model: Model<Api>): string {
+	return `${model.provider}/${model.id}`;
+}
+
+/** A titled list with the current item marked. */
+function listing(heading: string, items: string[], current: string | undefined): string {
+	return section(
+		heading,
+		items.map((item) => `- ${item === current ? "● " : ""}${code(item)}`),
+	);
+}
+
 /** A titled message: heading, blank line, then body lines. */
 function section(heading: string, body: string[]): string {
 	return [heading, "", ...body].join("\n");
 }
 
-function buildStatusReport(ctx: ExtensionContext): string {
+function buildStatusReport(ctx: ExtensionContext, thinkingLevel: string): string {
 	let totalInput = 0,
 		totalOutput = 0,
 		totalCacheRead = 0,
@@ -225,7 +299,8 @@ function buildStatusReport(ctx: ExtensionContext): string {
 	}
 	const usage = ctx.getContextUsage();
 	const rows: string[] = [];
-	if (ctx.model) rows.push(`- **Model** — ${code(`${ctx.model.provider}/${ctx.model.id}`)}`);
+	if (ctx.model) rows.push(`- **Model** — ${code(modelName(ctx.model))}`);
+	rows.push(`- **Thinking** — ${code(thinkingLevel)}`);
 	const tokenParts: string[] = [];
 	if (totalInput) tokenParts.push(`↑${formatTokens(totalInput)}`);
 	if (totalOutput) tokenParts.push(`↓${formatTokens(totalOutput)}`);
