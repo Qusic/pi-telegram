@@ -230,6 +230,7 @@ type PiProcessHarnessOptions = FauxScript & {
 	telegramConfig?: {
 		allowedUserId?: number;
 		lastUpdateId?: number;
+		downloadDir?: string;
 	};
 	preloadedTelegramMessages?: Array<{
 		text: string;

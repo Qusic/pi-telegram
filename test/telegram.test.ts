@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import type { Message } from "@earendil-works/pi-ai";
 import { getCurrentSystemPrompt } from "@earendil-works/pi-ai/utils/transcript";
@@ -49,10 +49,16 @@ test("real pi process discovers and expands skills from Telegram", async (t) => 
 	assert.match(expandedSkill, /user arguments$/);
 });
 
-test("a document from Telegram reaches the model as a file in its own temp directory", async (t) => {
-	const harness = await createPiProcessHarness({ responses: [{ content: "ok" }] });
+test("a document from Telegram is saved in its own directory under downloadDir, created if needed", async (t) => {
+	const root = await mkdtemp(join(tmpdir(), "pi-telegram-download-dir-test-"));
+	const downloadDir = join(root, "telegram", "files");
+	const harness = await createPiProcessHarness({
+		responses: [{ content: "ok" }],
+		telegramConfig: { allowedUserId: 42, lastUpdateId: 0, downloadDir },
+	});
 	t.after(async () => {
 		await harness.dispose();
+		await rm(root, { recursive: true });
 		assert.deepEqual(harness.extensionErrors, []);
 	});
 
@@ -63,8 +69,7 @@ test("a document from Telegram reaches the model as a file in its own temp direc
 	const prompt = userText(call?.messages.at(-1));
 	const path = prompt?.match(/^summarize this\n\nAttachments saved locally:\n- (.+)$/)?.[1];
 	assert.ok(path, `unexpected prompt: ${prompt}`);
-	t.after(() => rm(dirname(path), { recursive: true, force: true }));
-	assert.equal(dirname(dirname(path)), tmpdir());
+	assert.equal(dirname(dirname(path)), downloadDir);
 	assert.equal(basename(path), "报告 v2.pdf");
 	assert.equal(await readFile(path, "utf8"), "PDF_BYTES");
 });

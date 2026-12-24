@@ -69,15 +69,21 @@ pi -e git:github.com/Qusic/pi-telegram
 
 ## Configure
 
-1. Talk to [@BotFather](https://t.me/BotFather), run `/newbot`, copy the bot token.
-2. Create `~/.pi/agent/telegram.json`:
+Create `telegram.json` in pi's config directory (`~/.pi/agent` by default) and start pi:
 
-   ```json
-   { "botToken": "123456:ABC-your-token-here" }
-   ```
+```json
+{ "botToken": "123456:ABC-your-token-here", "allowedUserId": 123456789 }
+```
 
-3. Start pi — polling starts automatically.
-4. DM your bot once. pi shows a warning with your Telegram user id; add `"allowedUserId": <id>` to the config and restart. The bot stays silent until authorized.
+| Key             | Default                    | Description                                               |
+| --------------- | -------------------------- | --------------------------------------------------------- |
+| `botToken`      | required                   | From [@BotFather](https://t.me/BotFather): run `/newbot`. |
+| `allowedUserId` | none                       | Your Telegram user id; the bot answers no one else.       |
+| `downloadDir`   | system temp directory      | Where files you send are saved.                           |
+| `apiRoot`       | `https://api.telegram.org` | Bot API server, for a self-hosted one.                    |
+| `lastUpdateId`  | written by the bridge      | Polling cursor; leave it alone.                           |
+
+Don't know your user id? Leave `allowedUserId` out and DM the bot once: pi shows the id in a warning; add it and restart pi.
 
 ## Usage
 

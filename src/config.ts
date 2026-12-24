@@ -1,7 +1,8 @@
 // Loads telegram.json from pi's config directory at construction, persists on update.
 
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 interface TelegramConfig {
@@ -9,6 +10,7 @@ interface TelegramConfig {
 	botToken?: string;
 	allowedUserId?: number;
 	lastUpdateId?: number;
+	downloadDir?: string;
 }
 
 async function readConfig(path: string): Promise<TelegramConfig> {
@@ -25,6 +27,8 @@ async function readConfig(path: string): Promise<TelegramConfig> {
 
 type ConfigManager = {
 	readonly path: string;
+	/** Where files sent from Telegram are saved: `downloadDir`, or the system temp directory. */
+	readonly downloadDir: string;
 	get(): TelegramConfig;
 	update(patch: Partial<TelegramConfig>): Promise<void>;
 };
@@ -39,8 +43,13 @@ export async function createConfig(): Promise<ConfigManager> {
 				`Optionally set "allowedUserId" too — if omitted, pi will show the sender's user id as a warning when the bot first receives a DM.`,
 		);
 	}
+	const downloadDir = config.downloadDir?.replace(/^~(?=$|[\\/])/, homedir()) ?? tmpdir();
+	if (!isAbsolute(downloadDir)) {
+		throw new Error(`Telegram bridge: "downloadDir" in ${path} must be an absolute path or start with ~/.`);
+	}
 	return {
 		path,
+		downloadDir: resolve(downloadDir),
 		get: () => config,
 		update: async (patch) => {
 			config = { ...config, ...patch };

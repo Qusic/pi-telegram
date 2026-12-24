@@ -1,7 +1,6 @@
 // Telegram Bot API HTTP client.
 
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { basename, join, sep } from "node:path";
 import type { createConfig } from "./config.ts";
 import { guessMediaType, sanitizeFileName } from "./utils.ts";
@@ -138,7 +137,8 @@ export function createApi(config: Awaited<ReturnType<typeof createConfig>>) {
 		const response = await fetch(fileBaseUrl + file.file_path);
 		if (!response.ok) throw new Error(`Failed to download Telegram file: ${response.status}`);
 		// A private directory per file keeps the name as sent, without collisions.
-		const targetPath = join(await mkdtemp(`${tmpdir()}${sep}`), sanitizeFileName(suggestedName));
+		await mkdir(config.downloadDir, { recursive: true });
+		const targetPath = join(await mkdtemp(`${config.downloadDir}${sep}`), sanitizeFileName(suggestedName));
 		await writeFile(targetPath, Buffer.from(await response.arrayBuffer()));
 		return targetPath;
 	}
