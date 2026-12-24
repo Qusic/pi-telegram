@@ -250,6 +250,8 @@ interface PiProcessHarness {
 		| "waitForUpdateConsumed"
 	>;
 	readonly extensionErrors: readonly ExtensionErrorRecord[];
+	/** pi's config directory, where telegram.json lives. */
+	readonly agentDir: string;
 	/** The pi session's working directory. */
 	readonly cwd: string;
 	/** Prompt pi directly, like typing in the TUI rather than messaging the bot. */
@@ -282,7 +284,9 @@ export async function createPiProcessHarness(options: PiProcessHarnessOptions): 
 	} = options;
 	const root = await mkdtemp(join(tmpdir(), "pi-telegram-process-test-"));
 	const home = join(root, "home");
-	const agentDir = join(home, ".pi", "agent");
+	// Outside ~/.pi/agent, so tests catch paths that ignore pi's configured directories.
+	const agentDir = join(root, "agent");
+	const sessionDir = join(root, "sessions");
 	const cwd = join(root, "project");
 	const scriptPath = join(root, "faux-script.json");
 	const tracePath = join(root, "faux-trace.jsonl");
@@ -296,7 +300,7 @@ export async function createPiProcessHarness(options: PiProcessHarnessOptions): 
 			...(message.userId !== undefined ? { userId: message.userId } : {}),
 		});
 	}
-	await Promise.all([mkdir(agentDir, { recursive: true }), mkdir(cwd, { recursive: true })]);
+	await Promise.all([mkdir(home), mkdir(agentDir), mkdir(cwd)]);
 	await Promise.all([
 		writeFile(
 			join(agentDir, "telegram.json"),
@@ -351,6 +355,7 @@ export async function createPiProcessHarness(options: PiProcessHarnessOptions): 
 				HOME: home,
 				USERPROFILE: home,
 				PI_CODING_AGENT_DIR: agentDir,
+				PI_CODING_AGENT_SESSION_DIR: sessionDir,
 				PI_TELEGRAM_FAUX_SCRIPT: scriptPath,
 				PI_TELEGRAM_FAUX_TRACE: tracePath,
 				...(pauseFirstSettlement
@@ -406,6 +411,7 @@ export async function createPiProcessHarness(options: PiProcessHarnessOptions): 
 		get extensionErrors() {
 			return rpc.extensionErrors;
 		},
+		agentDir,
 		cwd,
 		prompt: async (message) => {
 			await rpc.commandData({ type: "prompt", message });

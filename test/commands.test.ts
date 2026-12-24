@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
 import { createPiProcessHarness } from "./support/pi-process.ts";
 
@@ -19,7 +20,7 @@ test("missing authorization warns in pi for an update queued before startup", as
 	assert.equal(
 		warning.message,
 		`Telegram user id ${userId} needs authorization. ` +
-			`Add "allowedUserId": ${userId} to ~/.pi/agent/telegram.json, then restart pi.`,
+			`Add "allowedUserId": ${userId} to ${join(harness.agentDir, "telegram.json")}, then restart pi.`,
 	);
 	assert.equal(harness.telegram.getSentTextCount(), 0);
 	assert.deepEqual(await harness.getFauxCalls(), []);

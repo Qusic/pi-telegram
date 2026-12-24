@@ -31,10 +31,10 @@ function getIncomingPrivateMessage(update: TelegramUpdate): IncomingPrivateMessa
 	return { message, userId: message.from.id };
 }
 
-function notifyAuthorizationRequired(ctx: ExtensionContext, userId: number): void {
+function notifyAuthorizationRequired(ctx: ExtensionContext, userId: number, configPath: string): void {
 	ctx.ui.notify(
 		`Telegram user id ${userId} needs authorization. ` +
-			`Add "allowedUserId": ${userId} to ~/.pi/agent/telegram.json, then restart pi.`,
+			`Add "allowedUserId": ${userId} to ${configPath}, then restart pi.`,
 		"warning",
 	);
 }
@@ -87,7 +87,7 @@ export function createPolling(deps: PollingDeps): void {
 					// from the latest private message when authorization is unconfigured.
 					if (config.get().allowedUserId === undefined) {
 						const incoming = getIncomingPrivateMessage(last);
-						if (incoming) notifyAuthorizationRequired(ctx, incoming.userId);
+						if (incoming) notifyAuthorizationRequired(ctx, incoming.userId, config.path);
 					}
 				}
 			} catch {
@@ -131,7 +131,7 @@ export function createPolling(deps: PollingDeps): void {
 
 		const cfg = config.get();
 		if (cfg.allowedUserId === undefined) {
-			notifyAuthorizationRequired(ctx, userId);
+			notifyAuthorizationRequired(ctx, userId, config.path);
 			return;
 		}
 

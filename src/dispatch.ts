@@ -92,8 +92,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 		}
 
 		if (lower === "/resume") {
-			const cwd = ctx.sessionManager.getCwd();
-			const all = await SessionManager.list(cwd);
+			const all = await SessionManager.list(ctx.sessionManager.getCwd(), ctx.sessionManager.getSessionDir());
 			const currentFile = ctx.sessionManager.getSessionFile();
 			lastList = all.slice(0, 20);
 			if (lastList.length === 0) {
