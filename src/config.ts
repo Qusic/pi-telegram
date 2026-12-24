@@ -12,11 +12,14 @@ interface TelegramConfig {
 }
 
 async function readConfig(path: string): Promise<TelegramConfig> {
+	const content = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
+		if (error.code === "ENOENT") return "{}";
+		throw error;
+	});
 	try {
-		const content = await readFile(path, "utf8");
 		return JSON.parse(content) as TelegramConfig;
-	} catch {
-		return {};
+	} catch (error) {
+		throw new Error(`Telegram bridge: ${path} is not valid JSON. ${(error as Error).message}`);
 	}
 }
 

@@ -34,3 +34,10 @@ test("createConfig asks for a bot token when telegram.json is missing", async ()
 		message: new RegExp(`^Telegram bridge: ${RegExp.escape(path)} missing "botToken"\\.`),
 	});
 });
+
+test("createConfig reports malformed telegram.json instead of a missing token", async () => {
+	await writeFile(path, '{ "botToken": "token", }\n');
+	await assert.rejects(createConfig(), {
+		message: new RegExp(`^Telegram bridge: ${RegExp.escape(path)} is not valid JSON\\. `),
+	});
+});
